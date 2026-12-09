@@ -46,7 +46,7 @@ Steps on my.sepay.vn (or with the `sepay` CLI, where each `--env production` wri
 2. Payment code structure on live matches the shop's order codes (**Công ty → Cấu hình chung → Cấu trúc mã thanh toán**); VA configuration recreated too. Test mode settings do not carry over.
 3. The web is online at a public URL: HTTPS with a valid certificate recommended (HTTP works, with payload and headers in clear text); optionally SePay IP allowlist (`/vi/dia-chi-ip`).
 4. Before creating it, list the live webhooks (`sepay webhook list --env production`) and tell the user which already receive the same bank account (all accounts, or that one), since each of them also gets the shop's transactions; changing or deleting any is the user's call. Then create the live webhook to that URL with the options of `webhook.md` step 5, auth on (HMAC-SHA256 or API key), read back with `sepay webhook get`.
-5. Code that calls the SePay API on live (reconciliation, VA orders, refunds) needs a production API key: the user creates it in my.sepay.vn → **Cài đặt công ty → API Keys** and puts it in the server's environment; `sepay apikey create` makes sandbox keys only.
+5. Code that calls the SePay API on live (reconciliation, VA orders, refunds) needs a production API key: the user creates it in **my.sepay.vn > Cấu hình Công ty > API Access** (Test mode off; a token made in Test mode only works on `userapi-sandbox` and live returns 401) and puts it in the server's environment. A live 401 usually means a Test-mode or wrong token: the key must show status **Hoạt động** (create with **+ Thêm API**); `sepay apikey create` makes sandbox keys only.
 6. One small real transfer end to end before announcing.
 7. Monitoring on: § After go-live (retry on server errors, the failure alert).
 
@@ -59,6 +59,7 @@ Steps on my.sepay.vn (or with the `sepay` CLI, where each `--env production` wri
 ## Code ready for live (developers)
 
 - Production credentials (payment gateway, API token, client secret) stored as secrets, never in the repo or the frontend; rate limits respected.
+- Reconciliation job run once in the production runtime (e.g. wrangler dev / staging), not only in Node tests: Workers reject `fetch` called as an object method (`integration-design.md` § 1 Reconciliation).
 - Handler as in `integration-design.md`: `success` verdict (`webhook.md` § Response), idempotent, conditional state transitions (§ 3), empty secret rejects everything (§ 5), raw payload restricted and logs without memo, names or secrets (§ 6).
 
 ## Docs map

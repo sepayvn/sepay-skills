@@ -36,6 +36,7 @@ Preview and copy styles at https://qr.sepay.vn. Read `#cau-truc-link-nhung` for 
 - The payment page learns "paid" from your own backend, never from SePay's API (it is rate limited per IP): poll it about every 3 s and stop on paid, expired or a hidden tab, or push it from the backend over SSE / WebSocket. The status endpoint returns only status and amount due, no personal data. The webhook updates your backend.
 - When partial payments are allowed (`integration-design.md` § 4a), after a partial transfer show what was received and what is still due, with a QR for the remainder.
 - The QR always comes from the order's current state: a new amount gets a new QR; an expired or cancelled order shows no QR. Money still arriving on an old QR follows the late-payment policy (§ 4a).
+- Building the EMVCo VietQR payload yourself instead of the image URL: tag 38 = `00` GUID `A000000727`, `01` nested block (`00` bank BIN, `01` account number), `02` service `QRIBFTTA`. A wrong tag-38 layout makes bank apps say "The Beneficiary Account Number Is Incorrect Or Invalid" while amount and memo look fine. Tag 62 appears once: put the memo in its sub-field 08 (and the reference in 05) together. CRC16-CCITT (init 0xFFFF) over the whole string including `6304`.
 - Full page + backend sample (frontend, 3 endpoints, DB schema, production checklist): `/vi/sepay-webhooks/tao-qr-va-form-thanh-toan`.
 
 ## Docs map

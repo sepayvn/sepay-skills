@@ -7,8 +7,8 @@ Read transactions / bank accounts / virtual accounts, create orders with a dedic
 ## Basics
 
 - Base URL: production `https://userapi.sepay.vn/v2`, sandbox `https://userapi-sandbox.sepay.vn/v2` (same request / response shapes).
-- Auth: `Authorization: Bearer <api_key>` (my.sepay.vn → Cài đặt công ty → API Keys). The key acts for the **whole company**: server side only, never in a browser or mobile app.
-- Rate limit per IP (value: `/vi/sepay-api/v2/xac-thuc#rate-limiting`; checked before auth, HTTP 429): back off and retry; never poll in tight loops.
+- Auth: `Authorization: Bearer <api_key>` (my.sepay.vn > Cấu hình Công ty > API Access, created with Test mode off; one 64-character token serves v1 and v2). The key acts for the **whole company**: server side only, never in a browser or mobile app.
+- Rate limit per IP (value: `/vi/sepay-api/v2/xac-thuc#rate-limiting`; checked before auth, HTTP 429): back off and retry; never poll in tight loops. The docs state 3 req/s in the body but "2 requests/second" in one header block (checked 2026-12-09): read the page and back off on 429 with `Retry-After`.
 
 ## Flow (orders + VA)
 
@@ -27,7 +27,7 @@ Read transactions / bank accounts / virtual accounts, create orders with a dedic
 ## Best practice and traps
 
 1. **VA per order**: one order one VA (or VA prefix), matching is automatic when money arrives; cancel when finished. Read "Vòng đời VA theo đơn hàng" before designing expiry.
-2. **Reconcile with webhooks**: webhook = push, realtime confirmation; `GET /v2/transactions` = pull, backfill when a webhook was missed (server down, timeout, retries exhausted). Pull new rows with `since_id`, match each to an order by code / VA and amount, never by id: the API `id` (UUID) is not the webhook `id` (integer). One order on demand: `q=<order code>`, then exact `code` match. Steps: `integration-design.md` § 1 Reconciliation. See `/vi/sepay-webhooks/doi-soat-giao-dich`.
+2. **Reconcile with webhooks**: webhook = push, realtime confirmation; `GET /v2/transactions` = pull, backfill when a webhook was missed (server down, timeout, retries exhausted). Pull new rows with `since_id`, match each to an order by code / VA and amount, never by id: the API `id` (UUID) is not the webhook `id` (integer). Settle delay, sort order and the cross-source fingerprint: `integration-design.md` § 1. One order on demand: `q=<order code>`, then exact `code` match. Steps: `integration-design.md` § 1 Reconciliation. See `/vi/sepay-webhooks/doi-soat-giao-dich`.
 3. **Avoid data mismatches**:
    - `order_code` is unique per company bank account; use your internal order code so webhook codes map to exactly one order.
    - A cancelled or expired VA no longer receives money.
